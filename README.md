@@ -45,12 +45,189 @@ This application lets support agents manage customer tickets end-to-end:
 ---
 
 ## Architecture Diagram
+┌──────────────────────────────────────────────────────────────────┐
+
+│                            CLIENT (Browser)                        │
+
+│  ┌────────────────────────────────────────────────────────────┐  │
+
+│  │  React + Vite SPA                                            │  │
+
+│  │  ┌───────────┐ ┌──────────┐ ┌────────────┐ ┌─────────────┐  │  │
+
+│  │  │ Dashboard │ │ Ticket   │ │ Ticket      │ │ Create      │  │  │
+
+│  │  │ (Charts)  │ │ List     │ │ Detail+AI   │ │ Ticket Form │  │  │
+
+│  │  └───────────┘ └──────────┘ └────────────┘ └─────────────┘  │  │
+
+│  │        AuthContext  |  ToastContext  |  Axios Interceptor    │  │
+
+│  └────────────────────────────┬───────────────────────────────┘  │
+
+└───────────────────────────────┼────────────────────────────────────┘
+
+│ HTTPS (JWT in Authorization header)
+
+▼
+
+┌──────────────────────────────────────────────────────────────────┐
+
+│                     SERVER (Node.js + Express)                     │
+
+│  ┌────────────┐ ┌──────────────┐ ┌─────────────┐ ┌─────────────┐  │
+
+│  │ /api/auth  │ │ /api/tickets │ │/api/dashboard│ │/api/ai-     │  │
+
+│  │            │ │              │ │   /stats     │ │ insights    │  │
+
+│  └─────┬──────┘ └──────┬───────┘ └──────┬──────┘ └──────┬──────┘  │
+
+│        │               │                 │               │         │
+
+│   ┌────▼────┐    ┌─────▼──────┐   ┌──────▼─────┐  ┌──────▼─────┐  │
+
+│   │ JWT     │    │ Validation │   │ Aggregation │  │  Gemini    │  │
+
+│   │ Auth    │    │ Middleware │   │ Pipelines   │  │  Client    │  │
+
+│   │ Middlew.│    │            │   │             │  │            │  │
+
+│   └─────────┘    └────────────┘   └─────────────┘  └─────┬──────┘  │
+
+└────────────────────────────┬──────────────────────────────┼────────┘
+
+│                              │
+
+▼                              ▼
+
+┌──────────────────┐         ┌──────────────────────┐
+
+│  MongoDB Atlas    │         │  Google Gemini API   │
+
+│  (Mongoose)       │         │  (gemini-2.0-flash)  │
+
+└──────────────────┘         └──────────────────────┘
+---
 ## Folder Structure
+
+support-ticket-dashboard/
+
+├── backend/
+
+│   ├── models/
+
+│   │   ├── User.js               # Agents/admins, bcrypt password hashing
+
+│   │   ├── Customer.js            # Ticket requesters
+
+│   │   ├── Ticket.js              # Core ticket entity
+
+│   │   ├── TicketMessage.js       # Internal notes / comments
+
+│   │   ├── TicketStatusHistory.js # Audit trail of status changes
+
+│   │   └── AIInsight.js           # Stored AI analysis per ticket
+
+│   ├── controllers/
+
+│   │   ├── authController.js
+
+│   │   ├── ticketController.js
+
+│   │   ├── aiController.js
+
+│   │   └── dashboardController.js
+
+│   ├── routes/
+
+│   │   ├── auth.js
+
+│   │   ├── tickets.js
+
+│   │   ├── users.js
+
+│   │   ├── ai.js
+
+│   │   └── dashboard.js
+
+│   ├── middleware/
+
+│   │   ├── auth.js                # JWT verification
+
+│   │   ├── validate.js            # express-validator wrapper
+
+│   │   └── errorHandler.js
+
+│   ├── utils/
+
+│   │   └── geminiClient.js        # Gemini prompt + safe JSON parsing
+
+│   ├── seed.js                    # Demo data seeder
+
+│   ├── server.js
+
+│   └── .env
+
+└── frontend/
+
+└── src/
+
+├── api/axios.js           # Axios instance + interceptors
+
+├── context/
+
+│   ├── AuthContext.jsx
+
+│   └── ToastContext.jsx
+
+├── components/
+
+│   ├── Navbar.jsx
+
+│   ├── TicketCard.jsx
+
+│   ├── TicketFilters.jsx
+
+│   ├── StatusBadge.jsx
+
+│   ├── AIInsightPanel.jsx
+
+│   └── Loader.jsx
+
+├── pages/
+
+│   ├── Login.jsx
+
+│   ├── Signup.jsx
+
+│   ├── Dashboard.jsx      # Hero + KPI cards + Recharts
+
+│   ├── TicketList.jsx
+
+│   ├── TicketDetail.jsx
+
+│   └── CreateTicket.jsx
+
+├── App.jsx
+
+└── index.css              # All styling (no framework)
 ---
 
 ## Database Design
 
 ### Entity Relationship Overview
+User (1) ──< assigned to >── (N) Ticket
+
+User (1) ──< created by  >── (N) Ticket
+
+Customer (1) ──< has many >── (N) Ticket
+
+Ticket (1) ──< has many >── (N) TicketMessage
+
+Ticket (1) ──< has many >── (N) TicketStatusHistory
+
+Ticket (1) ──< has many >── (N) AIInsight
 ### Collections
 
 **User**
