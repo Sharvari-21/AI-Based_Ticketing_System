@@ -1,4 +1,4 @@
-# 🎫 AI-Powered Support Ticket Dashboard
+# 🎫 AI-Powered Support Ticket System
 
 A full-stack customer support ticket management system with AI-assisted triage, built with the MERN stack (MongoDB, Express, React/Vite, Node.js) and Google Gemini for AI insights.
 
